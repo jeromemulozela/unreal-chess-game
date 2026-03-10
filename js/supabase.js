@@ -5,8 +5,8 @@
    ============================================================ */
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-export const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-export const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
+export const SUPABASE_URL = 'https://eiryozmjkzaplzxemtqt.supabase.co';
+export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVpcnlvem1qa3phcGx6eGVtdHF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNjMwMjAsImV4cCI6MjA4ODczOTAyMH0.-YjJfb0N2QE5z7g3qYQWOGaGLZEo0lkeNhtEO0MWx1Q';
 export const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ── AUTH ─────────────────────────────────────────────────── */
