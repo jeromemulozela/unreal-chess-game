@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaderboard — GameZone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <div class="nav-in">
+      <a href="dashboard.html" class="brand"><span class="br">[</span>GameZone<span class="br">]</span></a>
+      <div class="nav-links">
+        <a href="dashboard.html"   class="nav-link">Lobby</a>
+        <a href="leaderboard.html" class="nav-link active">Leaderboard</a>
+        <a href="profile.html"     class="nav-link">Profile</a>
+      </div>
+      <div class="nav-r">
+        <span class="nav-name" id="nav-name"></span>
+        <button class="btn btn-ghost btn-sm" data-signout>Sign Out</button>
+      </div>
+      <button class="burger" id="burger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="drawer" id="drawer">
+    <a href="dashboard.html"   class="nav-link">Lobby</a>
+    <a href="leaderboard.html" class="nav-link active">Leaderboard</a>
+    <a href="profile.html"     class="nav-link">Profile</a>
+    <button class="btn btn-ghost" data-signout style="margin-top:24px;width:fit-content">Sign Out</button>
+  </div>
+
+  <div class="pg">
+    <div class="wrap">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:28px">
+        <div class="pg-header" style="margin:0">
+          <div class="pg-eyebrow">Rankings</div>
+          <h1 class="pg-title"><span>Top</span> Players</h1>
+        </div>
+        <div class="tabs" style="border-bottom:none;margin:0">
+          <button class="tab-btn active" data-type="chess">♟ Chess</button>
+          <button class="tab-btn" data-type="checkers">⬤ Checkers</button>
+        </div>
+      </div>
+      <div class="card"><div id="lb"></div></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { requireAuth, getCurrentUser } from '../js/supabase.js';
+  import { fillNav, renderLeaderboard, initSignOut, initBurger } from '../js/ui.js';
+
+  async function init() {
+    const session = await requireAuth('../index.html');
+    if (!session) return;
+    const profile = await getCurrentUser();
+    fillNav(profile);
+    initSignOut('../index.html');
+    initBurger();
+    renderLeaderboard('lb', 'chess');
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderLeaderboard('lb', btn.dataset.type);
+    }));
+  }
+  init();
+</script>
+</body>
+</html>

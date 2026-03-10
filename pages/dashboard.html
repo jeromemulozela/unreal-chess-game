@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lobby — GameZone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <nav class="nav">
+    <div class="nav-in">
+      <a href="dashboard.html" class="brand"><span>♟</span><span class="br">[</span>GameZone<span class="br">]</span></a>
+      <div class="nav-links">
+        <a href="dashboard.html"  class="nav-link active">Lobby</a>
+        <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+        <a href="profile.html"    class="nav-link">Profile</a>
+      </div>
+      <div class="nav-r">
+        <span class="nav-name" id="nav-name"></span>
+        <div class="elo-pills">
+          <span class="elo-pill" title="Chess ELO">♟ <span id="nav-elo-chess">—</span></span>
+          <span class="elo-pill" title="Checkers ELO">⬤ <span id="nav-elo-checkers">—</span></span>
+        </div>
+        <button class="btn btn-ghost btn-sm" data-signout>Sign Out</button>
+      </div>
+      <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+
+  <div class="drawer" id="drawer">
+    <a href="dashboard.html"  class="nav-link active">Lobby</a>
+    <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+    <a href="profile.html"    class="nav-link">Profile</a>
+    <button class="btn btn-ghost" data-signout style="margin-top:24px;width:fit-content">Sign Out</button>
+  </div>
+
+  <div class="pg">
+    <div class="wrap">
+      <div class="pg-header">
+        <div class="pg-eyebrow">Game Lobby</div>
+        <h1 class="pg-title">Choose your <span>game</span></h1>
+      </div>
+
+      <!-- Matchmaking spinner (hidden until searching) -->
+      <div id="mm-wrap" style="display:none">
+        <div class="card">
+          <div class="card-body mm-screen">
+            <div id="mm-spinner"></div>
+            <div class="mm-title" id="mm-text">Finding opponent…</div>
+            <div class="mm-sub">Searching for a player near your skill level</div>
+            <button class="btn btn-danger" id="cancel-btn">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game selection -->
+      <div class="lobby-grid" id="game-select">
+        <div class="game-card" id="chess-card">
+          <span class="g-icon">♟</span>
+          <div class="g-name">Chess</div>
+          <p class="g-desc">Full rules — castling, en passant, promotion, check detection. Classic strategy at its finest.</p>
+          <div class="online-badge"><span class="dot"></span><span id="chess-online">—</span> online</div>
+          <button class="btn btn-primary" id="play-chess">Find Match</button>
+        </div>
+        <div class="game-card" id="checkers-card">
+          <span class="g-icon">⬤</span>
+          <div class="g-name">Checkers</div>
+          <p class="g-desc">Forced captures, king promotion, and full multiplayer matchmaking. Fast and tactical.</p>
+          <div class="online-badge"><span class="dot"></span><span id="checkers-online">—</span> online</div>
+          <button class="btn btn-primary" id="play-checkers">Find Match</button>
+        </div>
+      </div>
+
+      <!-- Recent games -->
+      <div style="margin-top:44px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+          <h2 style="font-family:var(--fh);font-size:1.15rem;font-weight:800">Recent Games</h2>
+          <a href="profile.html" class="btn btn-ghost btn-sm">View All</a>
+        </div>
+        <div class="card"><div id="recent"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { requireAuth, getCurrentUser, db } from '../js/supabase.js';
+  import { fillNav, Matchmaker, renderHistory, initSignOut, initBurger } from '../js/ui.js';
+
+  let mm = null;
+
+  async function init() {
+    const session = await requireAuth('../index.html');
+    if (!session) return;
+    const profile = await getCurrentUser();
+    fillNav(profile);
+    initSignOut('../index.html');
+    initBurger();
+    renderHistory('recent', profile.id);
+    updateCounts();
+
+    document.getElementById('play-chess').addEventListener('click',    () => search('chess'));
+    document.getElementById('play-checkers').addEventListener('click', () => search('checkers'));
+    document.getElementById('cancel-btn').addEventListener('click',    cancel);
+  }
+
+  async function updateCounts() {
+    try {
+      const { count: c }  = await db.from('matchmaking_queue').select('*',{count:'exact',head:true}).eq('game_type','chess');
+      const { count: ck } = await db.from('matchmaking_queue').select('*',{count:'exact',head:true}).eq('game_type','checkers');
+      document.getElementById('chess-online').textContent    = c  ?? 0;
+      document.getElementById('checkers-online').textContent = ck ?? 0;
+    } catch {}
+  }
+
+  function search(type) {
+    document.getElementById('mm-wrap').style.display    = 'block';
+    document.getElementById('game-select').style.display = 'none';
+    document.getElementById('mm-text').textContent = `Finding ${type} opponent…`;
+    mm = new Matchmaker(type, game => {
+      window.location.href = `./game.html?id=${game.id}&type=${type}`;
+    });
+    mm.start();
+    // show find-btn initially hidden for Matchmaker.setUI
+    document.getElementById('find-btn')?.style && (document.getElementById('find-btn').style.display = 'none');
+  }
+
+  function cancel() {
+    if (mm) mm.stop();
+    document.getElementById('mm-wrap').style.display    = 'none';
+    document.getElementById('game-select').style.display = 'grid';
+  }
+
+  window.addEventListener('beforeunload', () => { if (mm) mm.stop(); });
+  init();
+</script>
+</body>
+</html>

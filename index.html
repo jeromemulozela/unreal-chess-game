@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GameZone — Play Chess & Checkers Online</title>
+<meta name="description" content="Play Chess and Checkers online with real opponents. ELO ratings, leaderboards, game history.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <section class="hero">
+    <div class="hero-in">
+      <div class="hero-badge"><span class="dot"></span>Live multiplayer · Rated · Free</div>
+      <h1 class="hero-title">Play Chess &amp;<br><span>Checkers</span><br>Online</h1>
+      <p class="hero-sub">Compete against real players. Climb the ELO leaderboard, track your progress, and sharpen your game.</p>
+      <div class="hero-btns">
+        <a href="pages/register.html" class="btn btn-primary btn-lg">Create Account</a>
+        <a href="pages/login.html"    class="btn btn-ghost btn-lg">Sign In</a>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-chip"><span class="fi">♟</span>Chess &amp; Checkers</div>
+        <div class="feat-chip"><span class="fi">📊</span>ELO Ratings</div>
+        <div class="feat-chip"><span class="fi">🏆</span>Leaderboard</div>
+        <div class="feat-chip"><span class="fi">⚡</span>Instant Matchmaking</div>
+        <div class="feat-chip"><span class="fi">📜</span>Game History</div>
+        <div class="feat-chip"><span class="fi">🔒</span>Free Forever</div>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+  import { getSession } from './js/supabase.js';
+  getSession().then(s => { if (s) window.location.href = './pages/dashboard.html'; });
+</script>
+</body>
+</html>

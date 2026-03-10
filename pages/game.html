@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game — GameZone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <nav class="nav">
+    <div class="nav-in">
+      <a href="dashboard.html" class="brand"><span class="br">[</span>GameZone<span class="br">]</span></a>
+      <span style="font-size:.82rem;color:var(--t2)" id="game-label">—</span>
+      <div class="nav-r"><span class="nav-name" id="nav-name"></span></div>
+    </div>
+  </nav>
+
+  <div class="pg">
+    <div class="wrap">
+      <div class="game-layout">
+
+        <!-- Board column -->
+        <div>
+          <!-- Opponent bar -->
+          <div class="pbar">
+            <div class="pinfo">
+              <div class="pav" id="opp-av">?</div>
+              <div><div class="pname" id="opp-name">Opponent</div><div class="pelo" id="opp-elo">ELO —</div></div>
+            </div>
+            <div class="ptimer" id="t-black">10:00</div>
+          </div>
+
+          <div class="board-card">
+            <div class="turn-ind theirs" id="turn-ind">Loading…</div>
+            <canvas id="game-canvas" width="540" height="540"></canvas>
+            <div class="game-foot">
+              <span class="move-ct" id="move-ct">Move 0</span>
+              <button class="btn btn-danger btn-sm" id="resign-btn">🏳 Resign</button>
+            </div>
+          </div>
+
+          <!-- My bar -->
+          <div class="pbar">
+            <div class="pinfo">
+              <div class="pav" id="my-av">?</div>
+              <div><div class="pname" id="my-name">You</div><div class="pelo" id="my-elo">ELO —</div></div>
+            </div>
+            <div class="ptimer" id="t-white">10:00</div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+          <div class="sp" id="move-list-panel">
+            <div class="sp-title">Move List</div>
+            <div class="sp-body" style="padding:9px"><div id="move-list"></div></div>
+          </div>
+          <div class="sp">
+            <div class="sp-title">Actions</div>
+            <div class="sp-body">
+              <div class="game-actions">
+                <button class="btn btn-sec" id="draw-btn">🤝 Offer Draw</button>
+                <a href="dashboard.html" class="btn btn-ghost">← Leave Game</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Promotion modal (chess) -->
+  <div class="modal" id="promo-modal">
+    <div class="modal-box">
+      <h2 class="modal-title" style="color:var(--acc);font-size:1.4rem">Promote Pawn</h2>
+      <p class="modal-msg">Choose a piece:</p>
+      <div class="promo-row">
+        <button class="promo-btn"></button>
+        <button class="promo-btn"></button>
+        <button class="promo-btn"></button>
+        <button class="promo-btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game end modal -->
+  <div class="modal" id="end-modal">
+    <div class="modal-box">
+      <h2 class="modal-title" id="end-title">—</h2>
+      <p class="modal-msg" id="end-msg">—</p>
+      <div class="modal-acts">
+        <a href="dashboard.html" class="btn btn-primary">Play Again</a>
+        <a href="profile.html"   class="btn btn-ghost">My Profile</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { requireAuth, getCurrentUser, getGame, endGame } from '../js/supabase.js';
+  import { toast } from '../js/ui.js';
+  import { Chess }    from '../js/chess.js';
+  import { Checkers } from '../js/checkers.js';
+
+  const p      = new URLSearchParams(window.location.search);
+  const gameId = p.get('id');
+  const type   = p.get('type');
+  if (!gameId) { window.location.href = './dashboard.html'; }
+
+  let engine = null;
+
+  async function init() {
+    const session = await requireAuth('../index.html');
+    if (!session) return;
+    const profile = await getCurrentUser();
+    document.getElementById('nav-name').textContent    = profile.username;
+    document.getElementById('game-label').textContent  = type === 'chess' ? '♟ Chess · Live' : '⬤ Checkers · Live';
+    if (type === 'checkers') document.getElementById('move-list-panel').style.display = 'none';
+
+    const game = await getGame(gameId);
+    const isP1 = game.player1_id === session.user.id;
+    const me   = isP1 ? game.player1 : game.player2;
+    const opp  = isP1 ? game.player2 : game.player1;
+    const ef   = type === 'chess' ? 'elo_chess' : 'elo_checkers';
+
+    document.getElementById('my-name').textContent  = me.username;
+    document.getElementById('my-elo').textContent   = `ELO ${me[ef]}`;
+    document.getElementById('my-av').textContent    = me.username[0].toUpperCase();
+    document.getElementById('opp-name').textContent = opp.username;
+    document.getElementById('opp-elo').textContent  = `ELO ${opp[ef]}`;
+    document.getElementById('opp-av').textContent   = opp.username[0].toUpperCase();
+
+    engine = type === 'chess'
+      ? new Chess(gameId, 'game-canvas', session.user.id)
+      : new Checkers(gameId, 'game-canvas', session.user.id);
+    await engine.load();
+
+    document.getElementById('resign-btn').addEventListener('click', async () => {
+      if (!confirm('Resign this game?')) return;
+      const oppId = isP1 ? game.player2_id : game.player1_id;
+      await endGame(gameId, oppId, 'resignation');
+      toast('You resigned.', 'info');
+    });
+
+    document.getElementById('draw-btn').addEventListener('click', () => {
+      toast('Draw offer sent to opponent.', 'info');
+    });
+  }
+
+  window.addEventListener('beforeunload', () => { if (engine) engine.destroy(); });
+  init();
+</script>
+</body>
+</html>

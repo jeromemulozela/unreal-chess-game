@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Register — GameZone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app">
+  <div class="auth-pg">
+    <div class="auth-box">
+      <div class="auth-logo"><span class="br">[</span>GameZone<span class="br">]</span></div>
+      <h1 class="auth-title">Create account</h1>
+      <p class="auth-sub">Join thousands of players worldwide</p>
+      <form id="form" novalidate>
+        <div class="fg">
+          <label class="flabel" for="uname">Username</label>
+          <input class="finput" type="text" id="uname" placeholder="YourName" required minlength="3" maxlength="20">
+        </div>
+        <div class="fg">
+          <label class="flabel" for="email">Email</label>
+          <input class="finput" type="email" id="email" placeholder="you@example.com" required>
+        </div>
+        <div class="fg">
+          <label class="flabel" for="pw">Password</label>
+          <input class="finput" type="password" id="pw" placeholder="Min. 8 characters" required minlength="8">
+        </div>
+        <div class="fg">
+          <label class="flabel" for="pw2">Confirm Password</label>
+          <input class="finput" type="password" id="pw2" placeholder="Repeat password" required>
+          <div class="ferr" id="err"></div>
+        </div>
+        <button type="submit" class="btn btn-primary auth-sub-btn" id="sub-btn">Create Account</button>
+      </form>
+      <div class="auth-switch">Have an account? <a href="login.html">Sign in</a></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { signUp, getSession } from '../js/supabase.js';
+  getSession().then(s => { if (s) window.location.href = './dashboard.html'; });
+  document.getElementById('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn  = document.getElementById('sub-btn');
+    const err  = document.getElementById('err');
+    const user = document.getElementById('uname').value.trim();
+    const mail = document.getElementById('email').value.trim();
+    const pw   = document.getElementById('pw').value;
+    const pw2  = document.getElementById('pw2').value;
+    err.textContent = '';
+    if (pw !== pw2)   { err.textContent = 'Passwords do not match.'; return; }
+    if (user.length < 3) { err.textContent = 'Username must be at least 3 characters.'; return; }
+    btn.textContent = 'Creating…'; btn.disabled = true;
+    try {
+      await signUp(mail, pw, user);
+      window.location.href = './dashboard.html';
+    } catch(ex) {
+      err.textContent = ex.message || 'Registration failed.';
+      btn.textContent = 'Create Account'; btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

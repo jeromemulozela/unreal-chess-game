@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile — GameZone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <div class="nav-in">
+      <a href="dashboard.html" class="brand"><span class="br">[</span>GameZone<span class="br">]</span></a>
+      <div class="nav-links">
+        <a href="dashboard.html"  class="nav-link">Lobby</a>
+        <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+        <a href="profile.html"    class="nav-link active">Profile</a>
+      </div>
+      <div class="nav-r">
+        <span class="nav-name" id="nav-name"></span>
+        <button class="btn btn-ghost btn-sm" data-signout>Sign Out</button>
+      </div>
+      <button class="burger" id="burger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="drawer" id="drawer">
+    <a href="dashboard.html"  class="nav-link">Lobby</a>
+    <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+    <a href="profile.html"    class="nav-link active">Profile</a>
+    <button class="btn btn-ghost" data-signout style="margin-top:24px;width:fit-content">Sign Out</button>
+  </div>
+
+  <div class="pg">
+    <div class="wrap">
+
+      <div class="prof-head">
+        <div class="prof-av" id="prof-av">?</div>
+        <div>
+          <div class="prof-name" id="prof-name">—</div>
+          <div class="prof-since" id="prof-since">—</div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <a href="dashboard.html" class="btn btn-primary btn-sm">Play Now</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-n wc" id="sw">—</div><div class="stat-l">Wins</div></div>
+        <div class="stat-box"><div class="stat-n lc" id="sl">—</div><div class="stat-l">Losses</div></div>
+        <div class="stat-box"><div class="stat-n dc" id="sd">—</div><div class="stat-l">Draws</div></div>
+        <div class="stat-box"><div class="stat-n"    id="st">—</div><div class="stat-l">Total</div></div>
+      </div>
+
+      <div class="elo-grid">
+        <div class="card"><div class="card-body" style="text-align:center">
+          <div style="font-size:1.6rem;margin-bottom:7px">♟</div>
+          <div class="stat-n ec" id="ec">—</div><div class="stat-l">Chess ELO</div>
+        </div></div>
+        <div class="card"><div class="card-body" style="text-align:center">
+          <div style="font-size:1.6rem;margin-bottom:7px">⬤</div>
+          <div class="stat-n ec" id="ek">—</div><div class="stat-l">Checkers ELO</div>
+        </div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="history">Game History</button>
+        <button class="tab-btn" data-tab="settings">Settings</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-history">
+        <div class="card"><div id="hist"></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-settings">
+        <div class="card"><div class="card-body">
+          <h3 class="card-title">Account Settings</h3>
+          <p style="color:var(--t2);font-size:.84rem;margin-bottom:20px">Update your display name.</p>
+          <form id="settings-form">
+            <div class="fg">
+              <label class="flabel">Username</label>
+              <input class="finput" type="text" id="new-name" maxlength="20">
+            </div>
+            <div class="ferr" id="set-err"></div>
+            <button type="submit" class="btn btn-primary" id="save-btn" style="margin-top:8px">Save Changes</button>
+          </form>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { requireAuth, getCurrentUser, updateProfile } from '../js/supabase.js';
+  import { fillNav, renderHistory, initSignOut, initBurger, toast } from '../js/ui.js';
+
+  async function init() {
+    const session = await requireAuth('../index.html');
+    if (!session) return;
+    const p = await getCurrentUser();
+    fillNav(p);
+    initSignOut('../index.html');
+    initBurger();
+
+    document.getElementById('prof-av').textContent   = p.username[0].toUpperCase();
+    document.getElementById('prof-name').textContent = p.username;
+    document.getElementById('prof-since').textContent =
+      `Member since ${new Date(p.created_at).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}`;
+    document.getElementById('sw').textContent = p.wins;
+    document.getElementById('sl').textContent = p.losses;
+    document.getElementById('sd').textContent = p.draws;
+    document.getElementById('st').textContent = p.wins + p.losses + p.draws;
+    document.getElementById('ec').textContent = p.elo_chess;
+    document.getElementById('ek').textContent = p.elo_checkers;
+    document.getElementById('new-name').value  = p.username;
+
+    renderHistory('hist', p.id);
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(tp => tp.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    }));
+
+    document.getElementById('settings-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn  = document.getElementById('save-btn');
+      const err  = document.getElementById('set-err');
+      const name = document.getElementById('new-name').value.trim();
+      err.textContent = '';
+      if (name.length < 3) { err.textContent = 'Min 3 characters'; return; }
+      btn.textContent = 'Saving…'; btn.disabled = true;
+      try {
+        await updateProfile(p.id, { username: name });
+        document.getElementById('prof-name').textContent = name;
+        document.getElementById('nav-name').textContent  = name;
+        toast('Username updated!', 'success');
+      } catch(ex) {
+        err.textContent = ex.message;
+      } finally { btn.textContent = 'Save Changes'; btn.disabled = false; }
+    });
+  }
+  init();
+</script>
+</body>
+</html>
